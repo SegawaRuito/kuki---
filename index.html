@@ -3,17 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Idle Cookie Tycoon</title>
+    <title>Advanced Cookie Tycoon</title>
     <style>
         :root {
-            --primary-bg: #2c3e50;
+            --primary-bg: #1a1a2e;
             --accent-color: #f39c12;
-            --panel-bg: #34495e;
+            --panel-bg: #16213e;
+            --highlight: #4ecca3;
         }
 
         body {
             margin: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Segoe UI', sans-serif;
             background-color: var(--primary-bg);
             color: white;
             display: flex;
@@ -22,227 +23,235 @@
             user-select: none;
         }
 
-        /* 左側：メインクリックエリア */
-        .click-section {
+        /* 左側：メインエリア */
+        .main-section {
             flex: 1;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            border-right: 4px solid #222;
+            border-right: 2px solid #0f3460;
             position: relative;
         }
 
-        #cookie-count {
-            font-size: 2.5rem;
-            font-weight: bold;
-            margin-bottom: 10px;
-        }
-
-        #cps-count {
-            font-size: 1.2rem;
-            color: #bdc3c7;
-            margin-bottom: 30px;
-        }
+        #cookie-count { font-size: 3rem; font-weight: bold; color: var(--accent-color); text-shadow: 0 0 10px rgba(243, 156, 18, 0.5); }
+        #cps-count { font-size: 1.2rem; color: #94a3b8; margin-bottom: 20px; }
 
         .cookie {
-            width: 250px;
-            height: 250px;
-            background: radial-gradient(circle, #e67e22, #d35400);
+            width: 280px; height: 280px;
+            background: radial-gradient(circle, #edaf7d, #d35400);
             border-radius: 50%;
             cursor: pointer;
-            box-shadow: 0 10px 0 #a04000, 0 20px 30px rgba(0,0,0,0.5);
+            box-shadow: 0 10px 0 #8d3a00, 0 20px 40px rgba(0,0,0,0.6);
             transition: transform 0.05s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 5rem;
-            position: relative;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 6rem;
         }
+        .cookie:active { transform: scale(0.95) translateY(5px); box-shadow: 0 5px 0 #8d3a00; }
 
-        .cookie:active {
-            transform: translateY(5px) scale(0.98);
-            box-shadow: 0 5px 0 #a04000, 0 10px 20px rgba(0,0,0,0.5);
-        }
-
-        /* 右側：ショップエリア */
-        .shop-section {
-            width: 350px;
+        /* 右側：ショップ */
+        .side-panel {
+            width: 380px;
             background-color: var(--panel-bg);
-            padding: 20px;
-            overflow-y: auto;
-        }
-
-        .shop-header {
-            font-size: 1.5rem;
-            text-align: center;
-            padding-bottom: 15px;
-            border-bottom: 2px solid #2c3e50;
-            margin-bottom: 15px;
-        }
-
-        .upgrade-item {
-            background: #2c3e50;
-            padding: 15px;
-            margin-bottom: 10px;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: background 0.2s;
             display: flex;
-            justify-content: space-between;
-            align-items: center;
+            flex-direction: column;
         }
 
-        .upgrade-item:hover { background: #3e5871; }
-        .upgrade-item.disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
+        .tabs { display: flex; background: #0f3460; }
+        .tab { flex: 1; padding: 15px; text-align: center; cursor: pointer; font-weight: bold; border-bottom: 3px solid transparent; }
+        .tab.active { border-bottom-color: var(--highlight); background: var(--panel-bg); }
 
+        .content-area { flex: 1; overflow-y: auto; padding: 15px; }
+
+        .item {
+            background: #1a1a2e; padding: 12px; margin-bottom: 10px;
+            border-radius: 8px; cursor: pointer; display: flex; 
+            justify-content: space-between; align-items: center;
+            border: 1px solid #2e2e4e;
+        }
+        .item:hover { background: #252545; }
+        .item.disabled { opacity: 0.4; cursor: not-allowed; filter: grayscale(1); }
         .item-info { display: flex; flex-direction: column; }
-        .item-name { font-weight: bold; font-size: 1.1rem; }
-        .item-cost { color: var(--accent-color); font-size: 0.9rem; }
-        .item-count { font-size: 1.5rem; opacity: 0.3; font-weight: bold; }
+        .item-name { font-weight: bold; color: #fff; }
+        .item-cost { color: var(--highlight); font-size: 0.9rem; }
+        .item-count { font-size: 1.8rem; font-weight: bold; color: #444; }
 
-        /* パーティクルアニメーション */
+        /* 実績通知 */
+        #notification {
+            position: fixed; top: -100px; left: 50%; transform: translateX(-50%);
+            background: var(--highlight); color: #1a1a2e;
+            padding: 15px 30px; border-radius: 50px; font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: top 0.5s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+            z-index: 1000;
+        }
+        #notification.show { top: 20px; }
+
+        .achievement-card {
+            background: #0f3460; padding: 10px; margin-bottom: 8px;
+            border-radius: 5px; border-left: 5px solid #444;
+        }
+        .achievement-card.unlocked { border-left-color: var(--highlight); background: #1e3a3a; }
+
+        /* 浮遊数字 */
         .particle {
-            position: absolute;
-            color: white;
-            font-weight: bold;
-            pointer-events: none;
-            animation: floatUp 0.8s ease-out forwards;
+            position: absolute; pointer-events: none; font-weight: bold;
+            color: white; animation: floatUp 0.7s forwards;
         }
-
-        @keyframes floatUp {
-            0% { transform: translateY(0); opacity: 1; }
-            100% { transform: translateY(-100px); opacity: 0; }
-        }
+        @keyframes floatUp { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-100px); } }
     </style>
 </head>
 <body>
 
-    <div class="click-section" id="clickArea">
-        <div id="cookie-count">0 Cookies</div>
-        <div id="cps-count">per second: 0</div>
-        <div class="cookie" id="mainCookie">🍪</div>
-    </div>
+<div id="notification">🏆 実績解除！</div>
 
-    <div class="shop-section">
-        <div class="shop-header">Store</div>
-        <div id="shop-list">
-            </div>
+<div class="main-section">
+    <div id="cookie-count">0 Cookies</div>
+    <div id="cps-count">per second: 0</div>
+    <div class="cookie" id="cookieBtn">🍪</div>
+    <button onclick="resetGame()" style="margin-top:20px; background:none; border:1px solid #444; color:#666; cursor:pointer; padding:5px 10px; border-radius:5px;">Reset Save</button>
+</div>
+
+<div class="side-panel">
+    <div class="tabs">
+        <div class="tab active" id="tab-shop" onclick="switchTab('shop')">SHOP</div>
+        <div class="tab" id="tab-achieve" onclick="switchTab('achieve')">ACHIEVEMENTS</div>
     </div>
+    <div class="content-area" id="scroll-area">
+        </div>
+</div>
 
 <script>
-    // ゲームデータ
-    let cookies = 0;
-    let totalCps = 0;
-
-    const upgrades = [
-        { id: 'cursor', name: 'Cursor', baseCost: 15, cps: 0.1, count: 0 },
-        { id: 'grandma', name: 'Grandma', baseCost: 100, cps: 1, count: 0 },
-        { id: 'farm', name: 'Farm', baseCost: 1100, cps: 8, count: 0 },
-        { id: 'mine', name: 'Mine', baseCost: 12000, cps: 47, count: 0 },
-        { id: 'factory', name: 'Factory', baseCost: 130000, cps: 260, count: 0 }
-    ];
-
-    const cookieCountEl = document.getElementById('cookie-count');
-    const cpsCountEl = document.getElementById('cps-count');
-    const shopListEl = document.getElementById('shop-list');
-    const mainCookie = document.getElementById('mainCookie');
-    const clickArea = document.getElementById('clickArea');
-
-    // 初期化：ショップの生成
-    function initShop() {
-        shopListEl.innerHTML = '';
-        upgrades.forEach((item, index) => {
-            const div = document.createElement('div');
-            div.className = 'upgrade-item disabled';
-            div.id = `item-${index}`;
-            div.onclick = () => buyUpgrade(index);
-            
-            div.innerHTML = `
-                <div class="item-info">
-                    <span class="item-name">${item.name}</span>
-                    <span class="item-cost">Cost: ${Math.floor(getCurrentCost(index))}</span>
-                </div>
-                <div class="item-count">${item.count}</div>
-            `;
-            shopListEl.appendChild(div);
-        });
-    }
-
-    function getCurrentCost(index) {
-        return upgrades[index].baseCost * Math.pow(1.15, upgrades[index].count);
-    }
-
-    function updateDisplay() {
-        cookieCountEl.innerText = `${Math.floor(cookies).toLocaleString()} Cookies`;
-        cpsCountEl.innerText = `per second: ${totalCps.toFixed(1)}`;
-        
-        // 購入可能かどうかのチェック
-        upgrades.forEach((item, index) => {
-            const el = document.getElementById(`item-${index}`);
-            const cost = getCurrentCost(index);
-            if (cookies >= cost) {
-                el.classList.remove('disabled');
-            } else {
-                el.classList.add('disabled');
-            }
-            // コストと個数の更新
-            el.querySelector('.item-cost').innerText = `Cost: ${Math.floor(cost).toLocaleString()}`;
-            el.querySelector('.item-count').innerText = item.count;
-        });
-    }
-
-    function buyUpgrade(index) {
-        const cost = getCurrentCost(index);
-        if (cookies >= cost) {
-            cookies -= cost;
-            upgrades[index].count++;
-            calculateCps();
-            updateDisplay();
-        }
-    }
-
-    function calculateCps() {
-        totalCps = upgrades.reduce((sum, item) => sum + (item.count * item.cps), 0);
-    }
-
-    // メインクリック
-    mainCookie.onclick = (e) => {
-        cookies += 1;
-        spawnParticle(e.clientX, e.clientY);
-        updateDisplay();
+    let state = {
+        cookies: 0,
+        totalClicked: 0,
+        upgrades: [
+            { name: 'Cursor', cost: 15, cps: 0.1, count: 0, desc: '自動でクリックします' },
+            { name: 'Grandma', cost: 100, cps: 1, count: 0, desc: 'クッキーを焼くプロです' },
+            { name: 'Farm', cost: 1100, cps: 8, count: 0, desc: 'クッキーの種を育てます' },
+            { name: 'Mine', cost: 12000, cps: 47, count: 0, desc: 'チョコチップを採掘します' },
+            { name: 'Factory', cost: 130000, cps: 260, count: 0, desc: '大量生産を開始します' },
+            { name: 'Bank', cost: 1400000, cps: 1400, count: 0, desc: 'クッキーでお金を産みます' },
+            { name: 'Temple', cost: 20000000, cps: 7800, count: 0, desc: 'クッキーの神を祀ります' },
+            { name: 'Wizard Tower', cost: 330000000, cps: 44000, count: 0, desc: '魔法で召喚します' }
+        ],
+        unlockedAchievements: []
     };
 
-    function spawnParticle(x, y) {
-        const p = document.createElement('div');
-        p.className = 'particle';
-        p.innerText = '+1';
-        p.style.left = `${x}px`;
-        p.style.top = `${y}px`;
-        document.body.appendChild(p);
-        setTimeout(() => p.remove(), 800);
-    }
+    const achievements = [
+        { id: 'click10', name: '初心者の指', desc: '10回クリックする', condition: () => state.totalClicked >= 10 },
+        { id: 'cookie1000', name: 'クッキー愛好家', desc: '1,000枚所持する', condition: () => state.cookies >= 1000 },
+        { id: 'cps100', name: '自動化の波', desc: 'CPSが100を超える', condition: () => getCps() >= 100 },
+        { id: 'allBuildings', name: '建設ラッシュ', desc: '全種のアセットを1つ以上買う', condition: () => state.upgrades.every(u => u.count > 0) }
+    ];
 
-    // ゲームループ (1秒間に60回実行して滑らかにする)
-    let lastTick = Date.now();
-    function gameLoop() {
-        const now = Date.now();
-        const delta = (now - lastTick) / 1000;
-        lastTick = now;
-
-        if (totalCps > 0) {
-            cookies += totalCps * delta;
-            updateDisplay();
+    // セーブ・ロード
+    function save() { localStorage.setItem('cookieSave', JSON.stringify(state)); }
+    function load() {
+        const saved = localStorage.getItem('cookieSave');
+        if (saved) {
+            const parsed = JSON.parse(saved);
+            // アップデートで項目が増えた場合に対応
+            state.cookies = parsed.cookies;
+            state.totalClicked = parsed.totalClicked || 0;
+            state.unlockedAchievements = parsed.unlockedAchievements || [];
+            parsed.upgrades.forEach((u, i) => { if(state.upgrades[i]) state.upgrades[i].count = u.count; });
         }
-        requestAnimationFrame(gameLoop);
     }
 
-    initShop();
-    gameLoop();
+    function getCps() { return state.upgrades.reduce((sum, u) => sum + (u.count * u.cps), 0); }
 
+    function switchTab(type) {
+        const area = document.getElementById('scroll-area');
+        document.getElementById('tab-shop').classList.toggle('active', type === 'shop');
+        document.getElementById('tab-achieve').classList.toggle('active', type === 'achieve');
+        
+        area.innerHTML = '';
+        if (type === 'shop') {
+            state.upgrades.forEach((u, i) => {
+                const cost = Math.floor(u.cost * Math.pow(1.15, u.count));
+                const div = document.createElement('div');
+                div.className = `item ${state.cookies < cost ? 'disabled' : ''}`;
+                div.onclick = () => buyItem(i);
+                div.innerHTML = `<div class="item-info"><span class="item-name">${u.name}</span><span class="item-cost">価格: ${cost.toLocaleString()}</span></div><div class="item-count">${u.count}</div>`;
+                area.appendChild(div);
+            });
+        } else {
+            achievements.forEach(a => {
+                const isUnlocked = state.unlockedAchievements.includes(a.id);
+                const div = document.createElement('div');
+                div.className = `achievement-card ${isUnlocked ? 'unlocked' : ''}`;
+                div.innerHTML = `<strong>${isUnlocked ? '🏆 ' + a.name : '???'}</strong><br><small>${a.desc}</small>`;
+                area.appendChild(div);
+            });
+        }
+    }
+
+    function buyItem(i) {
+        const u = state.upgrades[i];
+        const cost = Math.floor(u.cost * Math.pow(1.15, u.count));
+        if (state.cookies >= cost) {
+            state.cookies -= cost;
+            u.count++;
+            updateUI();
+            save();
+            if(document.getElementById('tab-shop').classList.contains('active')) switchTab('shop');
+        }
+    }
+
+    function updateUI() {
+        document.getElementById('cookie-count').innerText = `${Math.floor(state.cookies).toLocaleString()} Cookies`;
+        document.getElementById('cps-count').innerText = `per second: ${getCps().toFixed(1)}`;
+        checkAchievements();
+    }
+
+    function checkAchievements() {
+        achievements.forEach(a => {
+            if (!state.unlockedAchievements.includes(a.id) && a.condition()) {
+                state.unlockedAchievements.push(a.id);
+                notify(a.name);
+            }
+        });
+    }
+
+    function notify(name) {
+        const n = document.getElementById('notification');
+        n.innerText = `🏆 実績解除: ${name}`;
+        n.classList.add('show');
+        setTimeout(() => n.classList.remove('show'), 3000);
+    }
+
+    document.getElementById('cookieBtn').onclick = (e) => {
+        state.cookies += 1;
+        state.totalClicked += 1;
+        const p = document.createElement('div');
+        p.className = 'particle'; p.innerText = '+1';
+        p.style.left = `${e.clientX}px`; p.style.top = `${e.clientY}px`;
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 700);
+        updateUI();
+    };
+
+    function resetGame() {
+        if(confirm("データをすべて消去してリセットしますか？")) {
+            localStorage.removeItem('cookieSave');
+            location.reload();
+        }
+    }
+
+    let lastTime = Date.now();
+    setInterval(() => {
+        const now = Date.now();
+        const delta = (now - lastTime) / 1000;
+        lastTime = now;
+        state.cookies += getCps() * delta;
+        updateUI();
+        if (Math.random() < 0.02) save(); // 50回に1回(約1秒に1回)自動セーブ
+    }, 100);
+
+    load();
+    updateUI();
+    switchTab('shop');
 </script>
 </body>
 </html>
