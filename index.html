@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Idle Cookie Tycoon</title>
+    <style>
+        :root {
+            --primary-bg: #2c3e50;
+            --accent-color: #f39c12;
+            --panel-bg: #34495e;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--primary-bg);
+            color: white;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* 左側：メインクリックエリア */
+        .click-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-right: 4px solid #222;
+            position: relative;
+        }
+
+        #cookie-count {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        #cps-count {
+            font-size: 1.2rem;
+            color: #bdc3c7;
+            margin-bottom: 30px;
+        }
+
+        .cookie {
+            width: 250px;
+            height: 250px;
+            background: radial-gradient(circle, #e67e22, #d35400);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 10px 0 #a04000, 0 20px 30px rgba(0,0,0,0.5);
+            transition: transform 0.05s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 5rem;
+            position: relative;
+        }
+
+        .cookie:active {
+            transform: translateY(5px) scale(0.98);
+            box-shadow: 0 5px 0 #a04000, 0 10px 20px rgba(0,0,0,0.5);
+        }
+
+        /* 右側：ショップエリア */
+        .shop-section {
+            width: 350px;
+            background-color: var(--panel-bg);
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .shop-header {
+            font-size: 1.5rem;
+            text-align: center;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #2c3e50;
+            margin-bottom: 15px;
+        }
+
+        .upgrade-item {
+            background: #2c3e50;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .upgrade-item:hover { background: #3e5871; }
+        .upgrade-item.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .item-info { display: flex; flex-direction: column; }
+        .item-name { font-weight: bold; font-size: 1.1rem; }
+        .item-cost { color: var(--accent-color); font-size: 0.9rem; }
+        .item-count { font-size: 1.5rem; opacity: 0.3; font-weight: bold; }
+
+        /* パーティクルアニメーション */
+        .particle {
+            position: absolute;
+            color: white;
+            font-weight: bold;
+            pointer-events: none;
+            animation: floatUp 0.8s ease-out forwards;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-100px); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="click-section" id="clickArea">
+        <div id="cookie-count">0 Cookies</div>
+        <div id="cps-count">per second: 0</div>
+        <div class="cookie" id="mainCookie">🍪</div>
+    </div>
+
+    <div class="shop-section">
+        <div class="shop-header">Store</div>
+        <div id="shop-list">
+            </div>
+    </div>
+
+<script>
+    // ゲームデータ
+    let cookies = 0;
+    let totalCps = 0;
+
+    const upgrades = [
+        { id: 'cursor', name: 'Cursor', baseCost: 15, cps: 0.1, count: 0 },
+        { id: 'grandma', name: 'Grandma', baseCost: 100, cps: 1, count: 0 },
+        { id: 'farm', name: 'Farm', baseCost: 1100, cps: 8, count: 0 },
+        { id: 'mine', name: 'Mine', baseCost: 12000, cps: 47, count: 0 },
+        { id: 'factory', name: 'Factory', baseCost: 130000, cps: 260, count: 0 }
+    ];
+
+    const cookieCountEl = document.getElementById('cookie-count');
+    const cpsCountEl = document.getElementById('cps-count');
+    const shopListEl = document.getElementById('shop-list');
+    const mainCookie = document.getElementById('mainCookie');
+    const clickArea = document.getElementById('clickArea');
+
+    // 初期化：ショップの生成
+    function initShop() {
+        shopListEl.innerHTML = '';
+        upgrades.forEach((item, index) => {
+            const div = document.createElement('div');
+            div.className = 'upgrade-item disabled';
+            div.id = `item-${index}`;
+            div.onclick = () => buyUpgrade(index);
+            
+            div.innerHTML = `
+                <div class="item-info">
+                    <span class="item-name">${item.name}</span>
+                    <span class="item-cost">Cost: ${Math.floor(getCurrentCost(index))}</span>
+                </div>
+                <div class="item-count">${item.count}</div>
+            `;
+            shopListEl.appendChild(div);
+        });
+    }
+
+    function getCurrentCost(index) {
+        return upgrades[index].baseCost * Math.pow(1.15, upgrades[index].count);
+    }
+
+    function updateDisplay() {
+        cookieCountEl.innerText = `${Math.floor(cookies).toLocaleString()} Cookies`;
+        cpsCountEl.innerText = `per second: ${totalCps.toFixed(1)}`;
+        
+        // 購入可能かどうかのチェック
+        upgrades.forEach((item, index) => {
+            const el = document.getElementById(`item-${index}`);
+            const cost = getCurrentCost(index);
+            if (cookies >= cost) {
+                el.classList.remove('disabled');
+            } else {
+                el.classList.add('disabled');
+            }
+            // コストと個数の更新
+            el.querySelector('.item-cost').innerText = `Cost: ${Math.floor(cost).toLocaleString()}`;
+            el.querySelector('.item-count').innerText = item.count;
+        });
+    }
+
+    function buyUpgrade(index) {
+        const cost = getCurrentCost(index);
+        if (cookies >= cost) {
+            cookies -= cost;
+            upgrades[index].count++;
+            calculateCps();
+            updateDisplay();
+        }
+    }
+
+    function calculateCps() {
+        totalCps = upgrades.reduce((sum, item) => sum + (item.count * item.cps), 0);
+    }
+
+    // メインクリック
+    mainCookie.onclick = (e) => {
+        cookies += 1;
+        spawnParticle(e.clientX, e.clientY);
+        updateDisplay();
+    };
+
+    function spawnParticle(x, y) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        p.innerText = '+1';
+        p.style.left = `${x}px`;
+        p.style.top = `${y}px`;
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 800);
+    }
+
+    // ゲームループ (1秒間に60回実行して滑らかにする)
+    let lastTick = Date.now();
+    function gameLoop() {
+        const now = Date.now();
+        const delta = (now - lastTick) / 1000;
+        lastTick = now;
+
+        if (totalCps > 0) {
+            cookies += totalCps * delta;
+            updateDisplay();
+        }
+        requestAnimationFrame(gameLoop);
+    }
+
+    initShop();
+    gameLoop();
+
+</script>
+</body>
+</html>
